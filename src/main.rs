@@ -30,7 +30,7 @@ struct Profile {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
 struct Rule {
     path: PathBuf,
     access: Vec<FileAccess>,
@@ -353,5 +353,37 @@ impl FileAccess {
             }
             Self::ReadWrite => ReadFile | WriteFile | Truncate,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_desktop_profile_fields() {
+        let profile: Profile = serde_yaml_ng::from_str(
+            r#"
+version: 1
+command: /usr/bin/example
+args: [--ozone-platform=auto]
+environment-paths:
+  TMPDIR: ${XDG_CACHE_HOME}/Example/tmp
+filesystem:
+  - path: /usr/lib64
+    access: [read, execute]
+    missing: skip
+    follow-symlinks: true
+"#,
+        )
+        .unwrap();
+
+        assert_eq!(profile.command, Path::new("/usr/bin/example"));
+        assert_eq!(profile.args, ["--ozone-platform=auto"]);
+        assert_eq!(
+            profile.environment_paths["TMPDIR"],
+            Path::new("${XDG_CACHE_HOME}/Example/tmp")
+        );
+        assert!(profile.filesystem[0].follow_symlinks);
     }
 }

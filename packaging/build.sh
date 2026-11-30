@@ -8,6 +8,7 @@ trap 'rm -rf "$work_dir"' EXIT
 
 export CARGO_TARGET_DIR="$work_dir/target"
 cd "$source_dir"
+cargo test --locked
 cargo build --locked --release
 version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
