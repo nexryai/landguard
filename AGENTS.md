@@ -1,4 +1,4 @@
-# 作業時のルール
+# Working rules
 
-- 調査、編集、ビルド、テストは Docker コンテナ内で行う。
-- 意味のある小さな変更単位で、こまめに `git commit -S` で署名付きコミットを作成する。
+- Inspect, edit, build, and test inside Docker containers.
+- Make frequent signed commits with `git commit -S`, each covering a small, meaningful change.

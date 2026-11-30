@@ -1,8 +1,8 @@
 # Landguard
 
-Landguard は、Linux の Landlock でアプリが開けるファイルや書き込めるディレクトリを制限するランチャーです。Linux 6.2 以降の Landlock ABI 3 が必要です。カーネルがルールを適用できない場合、アプリは起動しません。
+Landguard launches Linux applications with Landlock rules that control which files they can open and which directories they can write to. It requires Landlock ABI 3 or later (Linux 6.2 or later). If the kernel cannot apply the rules, Landguard stops before launching the application.
 
-## Debian・Ubuntu
+## Debian and Ubuntu
 
 ```sh
 curl -fLO https://nexryai.github.io/landguard/landguard-archive-key.asc
@@ -28,9 +28,9 @@ EOF_REPO
 sudo dnf install landguard
 ```
 
-## アプリのプロファイル
+## Application profiles
 
-`/etc/landguard/rules.d/APP_ID.yaml` に、root が所有する YAML ファイルを置きます。アプリごとに実行ファイルとアクセスできるパスを記述します。
+Create a root-owned YAML file at `/etc/landguard/rules.d/APP_ID.yaml`. Specify the executable and the paths the application can access.
 
 ```yaml
 version: 1
@@ -48,15 +48,15 @@ filesystem:
     access: [read-file]
 ```
 
-この例を `example.reader.yaml` として保存し、`landguard example.reader -- "$HOME/Documents/share.txt"` で起動します。指定したパス以外へのファイルの読み書きは拒否され、子プロセスにも同じ制限が適用されます。
+Save this profile as `example.reader.yaml`, then run `landguard example.reader -- "$HOME/Documents/share.txt"`. Landguard denies reads and writes outside the paths allowed by the profile. Child processes inherit the same restrictions.
 
-- `read-file` はファイルの読み取り、`list` はディレクトリの一覧表示、`read` は両方を許可します。
-- 書き込みは `write-file`、切り詰めは `truncate`、ファイル作成は `create-file` のように個別に指定できます。`read-write` はそのディレクトリ内の読み書きと通常のファイル管理を許可します。
-- パスの先頭で `${HOME}` や `${XDG_CONFIG_HOME}`、`${XDG_CACHE_HOME}`、`${XDG_DATA_HOME}`、`${XDG_STATE_HOME}`、`${XDG_RUNTIME_DIR}` を使えます。`missing: skip` は存在しないパスを飛ばし、`missing: create-directory` はアプリ起動前にディレクトリを作ります。
-- パスにシンボリックリンクが含まれる場合は既定で起動を中止します。信頼できるリンクの参照先に権限を与えるには、そのルールに `follow-symlinks: true` を設定します。
-- `environment-paths` に変数名とパスのマッピングを記述すると、起動するアプリに展開済みのパスを渡せます。
-- `device-ioctl` は Landlock ABI 5 以降でデバイスへの ioctl を許可します。ABI 3・4 ではカーネルがこの操作を制御できません。
-- デスクトップランチャーでは `Exec=landguard APP_ID -- %U` と指定できます。
-- 起動先に引き継ぐファイル記述子は、標準入力、標準出力、標準エラー出力です。
+- `read-file` allows reading files, `list` allows listing directory contents, and `read` allows both.
+- Grant individual rights with `write-file`, `truncate`, or `create-file`. Use `read-write` to allow reading, writing, and common file operations within a directory.
+- Paths can begin with `${HOME}`, `${XDG_CONFIG_HOME}`, `${XDG_CACHE_HOME}`, `${XDG_DATA_HOME}`, `${XDG_STATE_HOME}`, or `${XDG_RUNTIME_DIR}`. Use `missing: skip` to ignore a missing path or `missing: create-directory` to create the directory before launch.
+- Landguard rejects paths with symbolic links by default. To grant access to a trusted link target, set `follow-symlinks: true` on that rule.
+- Use `environment-paths` to map environment variable names to paths. Landguard expands the paths before passing them to the application.
+- `device-ioctl` grants access to device ioctl operations on Landlock ABI 5 and later. Kernels with ABI 3 or 4 cannot restrict these operations.
+- A desktop launcher can use `Exec=landguard APP_ID -- %U`.
+- The application inherits standard input, standard output, and standard error.
 
-Landguard はファイルの読み書きなどを制限します。Landlock が制御対象としないメタデータの参照や、このツールの対象外であるネットワーク通信は、ほかの OS ポリシーに従います。
+Other OS policies govern network traffic and filesystem metadata operations outside Landguard's scope.
