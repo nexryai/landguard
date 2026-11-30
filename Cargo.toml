@@ -1,0 +1,14 @@
+[package]
+name = "landguard"
+version = "0.1.0"
+edition = "2024"
+description = "Launch Linux applications with profile-based Landlock filesystem restrictions"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+landlock = "0.4"
+libc = "0.2"
+rustix = { version = "1", features = ["fs", "process"] }
+serde = { version = "1", features = ["derive"] }
+serde_yaml_ng = "0.10"
