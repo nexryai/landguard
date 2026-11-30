@@ -55,12 +55,15 @@ jobs:
           path: ${{ runner.temp }}/packages
       - name: Sign the RPM and generate repository metadata
         env:
-          # Dedicated, unencrypted ASCII-armored OpenPGP private signing key.
+          # Dedicated ASCII-armored OpenPGP private signing key.
           REPOSITORY_GPG_KEY: ${{ secrets.REPOSITORY_GPG_KEY }}
+          # Set this secret when the signing key is passphrase-protected.
+          REPOSITORY_GPG_PASSPHRASE: ${{ secrets.REPOSITORY_GPG_PASSPHRASE }}
         run: |
           docker build --target repository --tag landguard-repository packaging
           mkdir -p "$RUNNER_TEMP/site"
           docker run --rm --network none --env REPOSITORY_GPG_KEY \
+            --env REPOSITORY_GPG_PASSPHRASE \
             --volume "$PWD/packaging:/packaging:ro" --volume "$RUNNER_TEMP/packages:/packages:ro" \
             --volume "$RUNNER_TEMP/site:/site" landguard-repository \
             bash /packaging/publish.sh /packages /site

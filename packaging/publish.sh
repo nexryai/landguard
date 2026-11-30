@@ -7,7 +7,22 @@ site_dir=${2:?Pages output directory required}
 
 export GNUPGHOME
 GNUPGHOME=$(mktemp -d)
-trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+trap 'gpgconf --kill all || :; rm -rf "$GNUPGHOME"' EXIT
+
+# RPM also invokes GnuPG with this home directory.
+(
+    umask 077
+    printf 'batch\npinentry-mode loopback\n' > "$GNUPGHOME/gpg.conf"
+    if [[ -n ${REPOSITORY_GPG_PASSPHRASE:-} ]]; then
+        if [[ $REPOSITORY_GPG_PASSPHRASE == *$'\n'* ]]; then
+            echo 'REPOSITORY_GPG_PASSPHRASE must be a single line.' >&2
+            exit 1
+        fi
+        printf '%s\n' "$REPOSITORY_GPG_PASSPHRASE" > "$GNUPGHOME/passphrase"
+        printf 'passphrase-file %s\n' "$GNUPGHOME/passphrase" >> "$GNUPGHOME/gpg.conf"
+    fi
+)
+unset REPOSITORY_GPG_PASSPHRASE
 
 printf '%s\n' "$REPOSITORY_GPG_KEY" | gpg --batch --import
 unset REPOSITORY_GPG_KEY
